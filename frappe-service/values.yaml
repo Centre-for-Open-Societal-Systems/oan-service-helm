@@ -761,19 +761,18 @@ adminRole:
     Custom DocPerm: [read, write, create, delete]
     User Permission: [read, write, create, delete]
 
-# After every install and upgrade: wait for the Frappe rollout, delete the cached asset manifest
-# (`assets_json`) from the cache Redis, then restart the Frappe deployments. Without it the previous
-# image's manifest can survive the upgrade and the desk links CSS/JS bundles that 404 (unstyled desk).
-# Only that key is deleted: sessions stay. Creates its own ServiceAccount and a Role that can only
-# read and restart Deployments, so the deployer needs rights to create Roles in the namespace.
+# BRIDGE, off by default: enable per environment. After every install and upgrade a job (app image only,
+# no Kubernetes API access) deletes a stale cached asset manifest (`assets_json`) from the cache Redis,
+# so the desk does not link the previous image's CSS/JS bundles (404, unstyled desk). Touches only that
+# key (sessions stay), restarts nothing, and never fails the release: errors are logged, the job exits 0.
+# Remove once the cache key carries the build (frappe.utils.get_assets_json keyed by get_build_version()).
 assetCacheBust:
-  enabled: true
-  # kubectl image for the rollout wait and the restart.
-  kubectlImage: alpine/kubectl:1.35.0
-  # Per deployment, for the wait before and after the restart.
-  rolloutTimeout: 600s
-  backoffLimit: 1
-  activeDeadlineSeconds: 1800
+  enabled: false
+  # Give up (with a warning, release unaffected) after this long.
+  timeoutSeconds: 300
+  # Done when no stale manifest came back for this long (or a new pod cached the new one).
+  settleSeconds: 30
+  ttlSecondsAfterFinished: 86400
   resources: {}
   nodeSelector: {}
   tolerations: []
