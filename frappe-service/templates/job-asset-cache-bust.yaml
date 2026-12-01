@@ -90,10 +90,10 @@ spec:
         args:
         - |
           set -eu
-          deploys="$(kubectl get deployments -l '{{ $selector }}' -o name)"
+          deploys="$(kubectl -n {{ .Release.Namespace }} get deployments -l '{{ $selector }}' -o name)"
           [ -n "$deploys" ] || { echo "no Frappe deployments match {{ $selector }}" >&2; exit 1; }
           for d in $deploys; do
-            kubectl rollout status "$d" --timeout={{ .Values.assetCacheBust.rolloutTimeout }}
+            kubectl -n {{ .Release.Namespace }} rollout status "$d" --timeout={{ .Values.assetCacheBust.rolloutTimeout }}
           done
         {{- with .Values.assetCacheBust.resources }}
         resources:
@@ -157,10 +157,10 @@ spec:
         args:
         - |
           set -eu
-          deploys="$(kubectl get deployments -l '{{ $selector }}' -o name)"
-          kubectl rollout restart $deploys
+          deploys="$(kubectl -n {{ .Release.Namespace }} get deployments -l '{{ $selector }}' -o name)"
+          kubectl -n {{ .Release.Namespace }} rollout restart $deploys
           for d in $deploys; do
-            kubectl rollout status "$d" --timeout={{ .Values.assetCacheBust.rolloutTimeout }}
+            kubectl -n {{ .Release.Namespace }} rollout status "$d" --timeout={{ .Values.assetCacheBust.rolloutTimeout }}
           done
         {{- with .Values.assetCacheBust.resources }}
         resources:

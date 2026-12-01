@@ -101,6 +101,10 @@ Kubernetes Helm Chart for Frappe and Frappe Framework Apps.
 | adminRole.resources | object | `{}` |  |
 | adminRole.role | string | `"OAN Administrator"` |  |
 | adminRole.ttlSecondsAfterFinished | int | `86400` |  |
+| apiCredential.backoffLimit | int | `6` |  |
+| apiCredential.enabled | bool | `false` |  |
+| apiCredential.resources | object | `{}` |  |
+| apiCredential.ttlSecondsAfterFinished | int | `86400` |  |
 | assetCacheBust.activeDeadlineSeconds | int | `1800` |  |
 | assetCacheBust.backoffLimit | int | `1` |  |
 | assetCacheBust.enabled | bool | `true` |  |
@@ -109,10 +113,6 @@ Kubernetes Helm Chart for Frappe and Frappe Framework Apps.
 | assetCacheBust.resources | object | `{}` |  |
 | assetCacheBust.rolloutTimeout | string | `"600s"` |  |
 | assetCacheBust.tolerations | list | `[]` |  |
-| apiCredential.backoffLimit | int | `6` |  |
-| apiCredential.enabled | bool | `false` |  |
-| apiCredential.resources | object | `{}` |  |
-| apiCredential.ttlSecondsAfterFinished | int | `86400` |  |
 | dbRootUser | string | `""` |  |
 | dragonfly-cache.enabled | bool | `false` |  |
 | dragonfly-queue.enabled | bool | `false` |  |
