@@ -761,6 +761,22 @@ adminRole:
     Custom DocPerm: [read, write, create, delete]
     User Permission: [read, write, create, delete]
 
+# BRIDGE, off by default: enable per environment. After every install and upgrade a job (app image only,
+# no Kubernetes API access) deletes a stale cached asset manifest (`assets_json`) from the cache Redis,
+# so the desk does not link the previous image's CSS/JS bundles (404, unstyled desk). Touches only that
+# key (sessions stay), restarts nothing, and never fails the release: errors are logged, the job exits 0.
+# Remove once the cache key carries the build (frappe.utils.get_assets_json keyed by get_build_version()).
+assetCacheBust:
+  enabled: false
+  # Give up (with a warning, release unaffected) after this long.
+  timeoutSeconds: 300
+  # Done when no stale manifest came back for this long (or a new pod cached the new one).
+  settleSeconds: 30
+  ttlSecondsAfterFinished: 86400
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+
 siteConfig:
   enabled: false
   backoffLimit: 3

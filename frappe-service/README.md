@@ -61,7 +61,7 @@ The following table lists the configurable parameters of the Frappe chart and th
 
 ### frappe-service
 
-![Version: 8.0.91-oan.4](https://img.shields.io/badge/Version-8.0.91--oan.4-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v16.54.0](https://img.shields.io/badge/AppVersion-v16.54.0-informational?style=flat-square)
+![Version: 8.0.91-oan.5](https://img.shields.io/badge/Version-8.0.91--oan.5-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v16.54.0](https://img.shields.io/badge/AppVersion-v16.54.0-informational?style=flat-square)
 
 Kubernetes Helm Chart for Frappe and Frappe Framework Apps.
 
@@ -105,6 +105,13 @@ Kubernetes Helm Chart for Frappe and Frappe Framework Apps.
 | apiCredential.enabled | bool | `false` |  |
 | apiCredential.resources | object | `{}` |  |
 | apiCredential.ttlSecondsAfterFinished | int | `86400` |  |
+| assetCacheBust.enabled | bool | `false` |  |
+| assetCacheBust.nodeSelector | object | `{}` |  |
+| assetCacheBust.resources | object | `{}` |  |
+| assetCacheBust.settleSeconds | int | `30` |  |
+| assetCacheBust.timeoutSeconds | int | `300` |  |
+| assetCacheBust.tolerations | list | `[]` |  |
+| assetCacheBust.ttlSecondsAfterFinished | int | `86400` |  |
 | dbRootUser | string | `""` |  |
 | dragonfly-cache.enabled | bool | `false` |  |
 | dragonfly-queue.enabled | bool | `false` |  |

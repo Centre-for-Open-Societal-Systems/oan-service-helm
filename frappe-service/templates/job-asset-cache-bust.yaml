@@ -1,0 +1,155 @@
+{{- if .Values.assetCacheBust.enabled }}
+{{/*
+BRIDGE until the cache key carries the build (see assetCacheBust in values.yaml); remove it then.
+
+Stale asset manifest after an upgrade (desk renders unstyled, /assets/.../*.bundle.<hash>.css|js 404).
+frappe.utils.get_assets_json() caches the manifest through client_cache under ONE key, `assets_json`,
+shared by every site and every image on that Redis; the generator only runs on a miss. During a rolling
+update the previous image's pods write their manifest under that key and the new pods read it.
+
+This hook runs the NEW image, so it knows the right manifest (sites/assets/assets.json + assets-rtl.json,
+what Frappe's generator reads). Until the cached value is the new manifest, it deletes a stale value
+whenever it sees one. It is done when the cached value is the new manifest (a new pod regenerated it,
+and old pods only write on a miss), or when no stale value came back for settleSeconds.
+Only that exact key is touched. Deleting it also invalidates every process's in-process copy
+(client_cache uses Redis CLIENT TRACKING), so no restart is needed.
+Never fails the release: every error is logged and the job still exits 0.
+*/}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "frappe.fullname" . }}-asset-cache-bust
+  labels:
+    {{- include "frappe.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    # Kept after it ran (ttlSecondsAfterFinished removes it) so its log can be read.
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: {{ .Values.assetCacheBust.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "frappe.name" . }}-asset-cache-bust
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ template "frappe.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+      - name: asset-cache-bust
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 10 }}
+        workingDir: /home/frappe/frappe-bench/sites
+        command: ["/home/frappe/frappe-bench/env/bin/python", "-c"]
+        args:
+        - |
+          import json, os, pickle, sys, time
+          KEY = "assets_json"
+          TIMEOUT = int(os.environ["TIMEOUT_SECONDS"])
+          SETTLE = int(os.environ["SETTLE_SECONDS"])
+
+          def log(msg):
+              print(f"asset-cache-bust: {msg}", flush=True)
+
+          try:
+              import redis
+              # What frappe.utils.get_assets_json's generator builds.
+              manifest = json.load(open("assets/assets.json"))
+              if os.path.exists("assets/assets-rtl.json"):
+                  manifest.update(json.load(open("assets/assets-rtl.json")))
+              # The bench's own setting first (what the pods use), else the chart's cache Redis.
+              try:
+                  url = json.load(open("common_site_config.json"))["redis_cache"]
+              except (OSError, KeyError, ValueError):
+                  url = os.environ.get("REDIS_CACHE", "")
+              if not url:
+                  raise RuntimeError("no cache Redis: neither redis_cache in common_site_config.json nor REDIS_CACHE")
+              r = redis.Redis.from_url(url, socket_timeout=10)
+
+              deadline = time.monotonic() + TIMEOUT
+              quiet_since = time.monotonic()
+              deleted = 0
+              while True:
+                  raw = r.get(KEY)
+                  if raw is not None:
+                      try:
+                          fresh = dict(pickle.loads(raw)) == manifest
+                      except Exception as e:
+                          # Cannot compare: delete once (pods regenerate it) and stop, never loop on it.
+                          r.delete(KEY)
+                          log(f"could not read the cached manifest ({e!r}); deleted it once")
+                          break
+                      if fresh:
+                          log(f"cached manifest is the new one ({deleted} stale value(s) deleted)")
+                          break
+                      r.delete(KEY)
+                      deleted += 1
+                      quiet_since = time.monotonic()
+                      log("deleted a stale cached manifest")
+                  elif time.monotonic() - quiet_since >= SETTLE:
+                      log(f"no stale manifest for {SETTLE}s ({deleted} deleted); the next request caches the new one")
+                      break
+                  if time.monotonic() > deadline:
+                      log(f"WARNING: gave up after {TIMEOUT}s ({deleted} deleted); fix by hand: redis-cli DEL {KEY}")
+                      break
+                  time.sleep(3)
+          except Exception as e:
+              log(f"WARNING: skipped, the release is not affected: {e!r}; fix by hand: redis-cli DEL {KEY}")
+          sys.exit(0)
+        env:
+        - name: TIMEOUT_SECONDS
+          value: {{ .Values.assetCacheBust.timeoutSeconds | quote }}
+        - name: SETTLE_SECONDS
+          value: {{ .Values.assetCacheBust.settleSeconds | quote }}
+        {{- if .Values.externalRedis.cache }}
+        - name: REDIS_CACHE
+          value: {{ .Values.externalRedis.cache | quote }}
+        {{- else if (get .Values "valkey-cache").enabled }}
+        - name: REDIS_CACHE
+          value: redis://{{ .Release.Name }}-valkey-cache:6379
+        {{- else if (get .Values "dragonfly-cache").enabled }}
+        - name: REDIS_CACHE
+          value: redis://{{ .Release.Name }}-dragonfly-cache:6379
+        {{- else if (get .Values "redis-cache").enabled }}
+        - name: REDIS_CACHE
+          value: redis://{{ .Release.Name }}-redis-cache-master:6379
+        {{- end }}
+        {{- with .Values.assetCacheBust.resources }}
+        resources:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        volumeMounts:
+        - name: sites-dir
+          mountPath: /home/frappe/frappe-bench/sites
+          readOnly: true
+          {{- if .Values.persistence.worker.subPath }}
+          subPath: {{ .Values.persistence.worker.subPath | quote }}
+          {{- end }}
+      volumes:
+      - name: sites-dir
+        {{- if .Values.persistence.worker.enabled }}
+        persistentVolumeClaim:
+          claimName: {{ default (include "frappe.fullname" .) .Values.persistence.worker.existingClaim }}
+          readOnly: true
+        {{- else }}
+        emptyDir: {}
+        {{- end }}
+      {{- with .Values.assetCacheBust.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.assetCacheBust.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
