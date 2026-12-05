@@ -61,7 +61,7 @@ The following table lists the configurable parameters of the Frappe chart and th
 
 ### frappe-service
 
-![Version: 8.0.91-oan.5](https://img.shields.io/badge/Version-8.0.91--oan.5-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v16.54.0](https://img.shields.io/badge/AppVersion-v16.54.0-informational?style=flat-square)
+![Version: 8.0.91-oan.6](https://img.shields.io/badge/Version-8.0.91--oan.6-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v16.54.0](https://img.shields.io/badge/AppVersion-v16.54.0-informational?style=flat-square)
 
 Kubernetes Helm Chart for Frappe and Frappe Framework Apps.
 
@@ -346,6 +346,7 @@ Kubernetes Helm Chart for Frappe and Frappe Framework Apps.
 | siteConfig.seed.image.pullPolicy | string | `"IfNotPresent"` |  |
 | siteConfig.seed.image.repository | string | `""` |  |
 | siteConfig.seed.image.tag | string | `""` |  |
+| siteConfig.seed.packs | string | `"master"` |  |
 | siteConfig.seed.userPasswordSecret.key | string | `"password"` |  |
 | siteConfig.seed.userPasswordSecret.name | string | `""` |  |
 | siteConfig.ttlSecondsAfterFinished | int | `86400` |  |

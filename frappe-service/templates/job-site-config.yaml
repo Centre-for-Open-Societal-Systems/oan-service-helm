@@ -127,6 +127,10 @@ spec:
               key: {{ $ref.secretKey }}
               optional: {{ default false $ref.optional }}
         {{- end }}
+        {{- if .Values.siteConfig.seed.enabled }}
+        - name: SEED_PACKS
+          value: {{ .Values.siteConfig.seed.packs | quote }}
+        {{- end }}
         {{- with .Values.siteConfig.seed.userPasswordSecret.name }}
         - name: SEED_USER_PASSWORD
           valueFrom:

@@ -797,6 +797,9 @@ siteConfig:
   # Only missing records are created.
   seed:
     enabled: false
+    # Packs to load from the image, comma separated, in order: master, demo. The image can hold
+    # both; only the listed ones are loaded. Master data only by default.
+    packs: master
     image:
       repository: ""
       tag: ""
