@@ -72,6 +72,8 @@ spec:
             bench set-config -g redis_queue $REDIS_QUEUE;
             bench set-config -g redis_socketio $REDIS_QUEUE;
             bench set-config -gp socketio_port $SOCKETIO_PORT;
+            bench set-config -g webserver_host $WEBSERVER_HOST;
+            bench set-config -gp webserver_port $WEBSERVER_PORT;
         {{- end }}
         env:
           - name: DB_HOST
@@ -121,6 +123,10 @@ spec:
           {{- end }}
           - name: SOCKETIO_PORT
             value: {{ .Values.socketio.service.port | quote }}
+          - name: WEBSERVER_HOST
+            value: {{ include "frappe.fullname" . }}-gunicorn
+          - name: WEBSERVER_PORT
+            value: {{ .Values.worker.gunicorn.service.port | quote }}
         resources:
           {{- toYaml .Values.jobs.configure.resources | nindent 10 }}
         volumeMounts:
