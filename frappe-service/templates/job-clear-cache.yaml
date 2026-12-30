@@ -18,6 +18,10 @@ spec:
     spec:
       restartPolicy: Never
       serviceAccountName: {{ .Values.jobs.clearCache.serviceAccountName | default (include "frappe.serviceAccountName" .) }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- if .Values.jobs.clearCache.initContainer.enabled }}
       initContainers:
       - name: wait-for-rollout
